@@ -2,7 +2,7 @@
 
 **Master 1 Mathématiques et Applications — Parcours Data Science**
 
-**Tuteur enseignant :** Fabien Panloup — [fabien.panloup@univ-angers.fr](mailto:fabien.panloup@univ-angers.fr)
+**Tuteur enseignant :** Fabien Panloup.
 
 ## Sujet
 
@@ -21,6 +21,20 @@ avec le bootstrap et des méthodes bayésiennes peuvent également être envisag
 - `TER.Rmd` : document principal, avec des expériences de Split Conformal
   Prediction (SCP) et de Conformalized Quantile Regression (CQR).
 - `cardiovascular_risk_dataset.csv` : jeu de données utilisé par le document.
+
+## Résumé des résultats du rapport
+
+Le rapport compare SCP et CQR pour un niveau nominal de couverture de 90 %.
+Les résultats empiriques qu’il présente sont :
+
+| Méthode | Couverture observée | Largeur moyenne |
+| --- | ---: | ---: |
+| SCP | 90,73 % | 12,89 |
+| CQR | 91,27 % | 13,56 |
+
+Le SCP utilise une largeur d’intervalle globale, tandis que le CQR vise des
+intervalles adaptatifs selon les observations. Ces valeurs sont celles du
+rapport fourni et restent à reproduire depuis une session R propre.
 
 ## Exécution
 
