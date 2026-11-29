@@ -1,5 +1,5 @@
 ---
-title: "Projert_TER"
+title: "TER — Prédiction conforme"
 author: "Bahissou TCHAGNAO & Abdou WADE"
 date: "2026-05-07"
 output:
@@ -9,9 +9,9 @@ output:
 ---
 
 ```{r}
-library(factoextra)
-library(FactoMineR)
 library(dplyr)
+library(ggplot2)
+library(quantreg)
 ```
 
 Introduction et Présentation des Données
@@ -32,11 +32,7 @@ L’objectif est de prédire le risque cardiovasculaire des patients tout en qua
 
 
 ```{r}
-
-library(dplyr)
-
-
-data=  read.csv("cardiovascular_risk_dataset.csv")
+data <- read.csv("cardiovascular_risk_dataset.csv")
 
 
 data <- data %>%
@@ -257,6 +253,11 @@ ggsave("graphique_SCP.pdf", p_scp, width = 10, height = 8)
 
 ```
 ```{r}
+# Sélection d'un échantillon de test pour le graphique individuel
+n_individuels <- min(100L, nrow(df_plot))
+Indice_p <- df_plot[seq_len(n_individuels), , drop = FALSE]
+Indice_p$id_index <- seq_len(nrow(Indice_p))
+
 # Créer le graphique et le stocker dans un objet
 p_individuel <- ggplot(Indice_p, aes(x = id_index)) +
   geom_errorbar(aes(ymin = b_inf, ymax = b_sup, color = couvert), width = 0.5) +
@@ -282,13 +283,6 @@ ggsave("intervalles_individuels_large.png", p_individuel, width = 16, height = 8
 
 
 ```{r}
-library(quantreg)
-```
-
-Entraînement  des deux modèles de regression de quantile 
-
-```{r}
-
 formule = risque_cardiaque ~ . - id_patient - categorie_risque - tension_diastolique
 
 modele_q_low  = rq(formule, tau = 0.05, data = d_train)
@@ -363,8 +357,17 @@ resultats_cqr[100:150,]  #  Un echantillon juste pour voir ce ressemble le résu
 ```{r}
 resultats_cqr$couvert = (resultats_cqr$Reel >= resultats_cqr$b_inf & resultats_cqr$Reel <= resultats_cqr$b_sup)
 
-Indice_cqr = resultats_cqr[1:100, ]
-Indice_cqr$id_index = 1:100
+df_plot_cqr <- resultats_cqr
+df_plot_cqr$Pred_centrale <- rowMeans(df_plot_cqr[c("b_inf", "b_sup")])
+df_plot_cqr$couvert <- ifelse(
+  df_plot_cqr$Reel >= df_plot_cqr$b_inf & df_plot_cqr$Reel <= df_plot_cqr$b_sup,
+  "Couvert",
+  "Non couvert"
+)
+
+n_individuels_cqr <- min(100L, nrow(resultats_cqr))
+Indice_cqr = resultats_cqr[seq_len(n_individuels_cqr), , drop = FALSE]
+Indice_cqr$id_index = seq_len(nrow(Indice_cqr))
 Indice_cqr$statut = ifelse(Indice_cqr$couvert, "Couvert", "Non couvert")
 ```
 
@@ -499,11 +502,12 @@ cat("Taux de couverture CQR individuel:", taux_cqr_indiv, "%\n")
 ```
 ```{r}
 # Définir le nombre de patients à afficher (modifiable facilement)
-n_show <- 20  # Tu peux changer ici : 10, 30, 50, etc.
+n_show <- min(20L, nrow(resultats), nrow(resultats_cqr))
+patients <- seq_len(n_show)
 
 # Préparer les données de comparaison
 comp <- data.frame(
-  patient = rep(1:n_show, 2),
+  patient = rep(patients, 2),
   Methode = rep(c("SCP", "CQR"), each = n_show),
   inf = c(resultats$b_inf[1:n_show], resultats_cqr$b_inf[1:n_show]),
   sup = c(resultats$b_sup[1:n_show], resultats_cqr$b_sup[1:n_show]),

@@ -42,13 +42,12 @@ rapport fourni et restent à reproduire depuis une session R propre.
 Ouvrir `TER.Rmd` dans RStudio. Installer les packages utilisés si besoin :
 
 ```r
-install.packages(c("factoextra", "FactoMineR", "dplyr", "ggplot2", "quantreg"))
+install.packages(c("rmarkdown", "dplyr", "ggplot2", "quantreg"))
+rmarkdown::render("TER.Rmd")
 ```
 
-Le document contient encore des blocs exploratoires à finaliser : certains
-objets utilisés dans les sections de graphiques ne sont pas définis dans le
-document. Le rendu complet n’a donc pas encore été vérifié depuis une session R
-propre.
+Le rendu produit les graphiques dans `figures_rapport/` ainsi que des fichiers
+de diagnostic dans le dossier du document. Ces sorties sont ignorées par Git.
 
 ## Données
 
