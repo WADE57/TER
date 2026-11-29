@@ -2,70 +2,130 @@
 
 **Master 1 Mathématiques et Applications — Parcours Data Science**
 
-**Tuteur enseignant :** Fabien Panloup.
+**Tuteur enseignant :** Fabien Panloup — [fabien.panloup@univ-angers.fr](mailto:fabien.panloup@univ-angers.fr)
 
-## Sujet
+**Auteurs :** Bahissou Tchagnao et Abdou Wade
 
-Les prédictions ponctuelles des modèles d’apprentissage automatique ne
-quantifient pas l’incertitude associée. Ce travail explore la prédiction
-conforme, qui utilise un échantillon de calibration distinct des échantillons
-d’entraînement et de test pour construire des prédictions avec une garantie de
-couverture, sous l’hypothèse d’échangeabilité des données.
+## Présentation
 
-Le projet étudie les méthodes de prédiction conforme et leurs applications,
-notamment sur des jeux de données synthétiques puis réels. Des comparaisons
-avec le bootstrap et des méthodes bayésiennes peuvent également être envisagées.
+Ce travail étudie la quantification de l’incertitude prédictive par la
+prédiction conforme. Il compare deux méthodes de régression :
+
+- **Split Conformal Prediction (SCP)** : calibre des résidus absolus autour
+  d’un modèle de régression linéaire.
+- **Conformalized Quantile Regression (CQR)** : calibre les bornes issues de
+  deux régressions quantiles (niveaux 5 % et 95 %) afin de produire des
+  intervalles de largeur potentiellement variable.
+
+Les observations sont séparées en ensembles d’entraînement (70 %), de
+calibration (20 %) et de test (10 %). Le niveau nominal de couverture utilisé
+est de 90 % (`alpha = 0.1`) et le découpage est reproductible grâce à une
+graine aléatoire fixée dans le document.
+
+La garantie de couverture conforme est marginale et dépend notamment de
+l’échangeabilité des observations. Elle ne garantit pas une couverture
+conditionnelle identique pour chaque profil.
 
 ## Contenu du dépôt
 
-- `TER.Rmd` : document principal, avec des expériences de Split Conformal
-  Prediction (SCP) et de Conformalized Quantile Regression (CQR).
-- `cardiovascular_risk_dataset.csv` : jeu de données utilisé par le document.
-- `rapport/rapport.pdf` : rapport final de 24 pages.
-- `figures_rapport/` : figures de diagnostic et résultats SCP/CQR.
+```text
+.
+├── TER.Rmd
+├── cardiovascular_risk_dataset.csv
+├── README.md
+├── LICENSE
+├── .gitignore
+├── rapport/
+│   └── rapport.pdf
+└── figures_rapport/
+    ├── diagnostic_modele.pdf
+    ├── graphique_SCP.pdf
+    ├── intervalles_individuels_large.png
+    ├── 7_CQR_validation.{pdf,png}
+    ├── 8_CQR_intervalles_individuels.{pdf,png}
+    └── 9_comparaison_SCP_CQR_n20.{pdf,png}
+```
 
-## Résumé des résultats du rapport
+- `TER.Rmd` contient le code, les explications et les graphiques générés.
+- `rapport/rapport.pdf` est le rapport final.
+- `figures_rapport/` contient les figures produites pour le diagnostic et la
+  comparaison des méthodes.
+- `LICENSE` concerne le code du projet; elle ne couvre pas automatiquement les
+  données tierces.
 
-Le rapport compare SCP et CQR pour un niveau nominal de couverture de 90 %.
-Les résultats empiriques qu’il présente sont :
+## Données
 
-| Méthode | Couverture observée | Largeur moyenne |
+Le document décrit le fichier `cardiovascular_risk_dataset.csv` comme un jeu
+simulé de 5 500 observations provenant du jeu Kaggle *Heart Risk Progression
+Dataset*. Les variables comprennent notamment l’âge, l’IMC, la pression
+artérielle, le statut tabagique et un score de risque cardiovasculaire.
+
+La page et la licence de la version Kaggle utilisée ne sont pas référencées dans
+ce dépôt. Vérifier les conditions de redistribution et la nature synthétique
+des données avant toute diffusion publique.
+
+## Installation et exécution
+
+Cloner le dépôt, puis ouvrir un terminal R dans le dossier du projet :
+
+```bash
+git clone https://github.com/WADE57/TER.git
+cd TER
+```
+
+Installer les packages R nécessaires et produire le rendu HTML :
+
+```r
+install.packages(c("rmarkdown", "dplyr", "ggplot2", "quantreg"))
+rmarkdown::render("TER.Rmd", output_format = "html_document")
+```
+
+Le document déclare également des sorties Word et PDF. Pour les produire :
+
+```r
+rmarkdown::render("TER.Rmd", output_format = "word_document")
+rmarkdown::render("TER.Rmd", output_format = "pdf_document")
+```
+
+Le rendu PDF nécessite une distribution LaTeX. Les graphiques SCP, CQR et de
+diagnostic sont enregistrés dans `figures_rapport/`. Un nouveau rendu peut
+mettre à jour les figures déjà présentes dans ce dossier.
+
+## Résultats rapportés
+
+Pour un niveau nominal de couverture de 90 %, le rapport présente les résultats
+empiriques suivants :
+
+| Méthode | Couverture observée | Largeur moyenne des intervalles |
 | --- | ---: | ---: |
 | SCP | 90,73 % | 12,89 |
 | CQR | 91,27 % | 13,56 |
 
-Le SCP utilise une largeur d’intervalle globale, tandis que le CQR vise des
-intervalles adaptatifs selon les observations. Ces valeurs sont celles du
-rapport fourni et restent à reproduire depuis une session R propre.
+Le SCP utilise une largeur d’intervalle globale. Le CQR vise des intervalles
+adaptatifs selon les observations; sa largeur moyenne rapportée est ici
+légèrement supérieure. Ces valeurs sont celles du rapport et n’ont pas encore
+été reproduites par un rendu complet depuis une session R propre.
 
-## Exécution
+## État et limites
 
-Ouvrir `TER.Rmd` dans RStudio. Installer les packages utilisés si besoin :
-
-```r
-install.packages(c("rmarkdown", "dplyr", "ggplot2", "quantreg"))
-rmarkdown::render("TER.Rmd")
-```
-
-Le rendu produit les figures dans `figures_rapport/`. Les graphiques présents
-dans ce dossier sont suivis par Git afin de garder les résultats avec le code.
-
-## Données
-
-Le document décrit le jeu de données comme simulé et provenant de Kaggle.
-Vérifier la licence de la version utilisée et ses conditions de redistribution
-avant toute diffusion. La licence du code de ce dépôt ne couvre pas
-automatiquement les données tierces.
+- Les blocs de code R ont été vérifiés syntaxiquement.
+- Le rendu complet n’a pas été validé dans cet environnement; installer les
+  packages requis puis exécuter le document pour régénérer et contrôler les
+  résultats.
+- Le bootstrap, les méthodes bayésiennes et les jeux de données supplémentaires
+  sont des pistes possibles, pas des expériences incluses dans ce dépôt.
 
 ## Références
 
 1. Vovk, V., Gammerman, A. et Shafer, G. (2005). *Algorithmic Learning in a
    Random World*. Springer.
-2. Angelopoulos, A. N. et Bates, S. (2021). *A Gentle Introduction to
+2. Romano, Y., Patterson, E. et Candès, E. (2019). *Conformalized Quantile
+   Regression*. Advances in Neural Information Processing Systems.
+3. Angelopoulos, A. N. et Bates, S. (2021). *A Gentle Introduction to
    Conformal Prediction and Distribution-Free Uncertainty Quantification*.
    [arXiv:2107.07511](https://arxiv.org/abs/2107.07511).
-3. Dieuleveut, A. *Conformal prediction — A tutorial*.
+4. Dieuleveut, A. *Conformal prediction — A tutorial*.
    [PDF](http://www.cmap.polytechnique.fr/~aymeric.dieuleveut/main.pdf).
-4. Papadopoulos, H., Proedrou, K., Vovk, V. et Gammerman, A. (2011).
+5. Papadopoulos, H., Proedrou, K., Vovk, V. et Gammerman, A. (2011).
    “Inductive Conformal Predictors.” *Journal of Artificial Intelligence
    Research*, 41, 1–42.
