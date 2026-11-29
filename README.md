@@ -21,6 +21,7 @@ avec le bootstrap et des méthodes bayésiennes peuvent également être envisag
 - `TER.Rmd` : document principal, avec des expériences de Split Conformal
   Prediction (SCP) et de Conformalized Quantile Regression (CQR).
 - `cardiovascular_risk_dataset.csv` : jeu de données utilisé par le document.
+- `rapport/rapport.pdf` : rapport final de 24 pages.
 
 ## Résumé des résultats du rapport
 
