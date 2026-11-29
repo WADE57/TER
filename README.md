@@ -26,7 +26,7 @@ La garantie de couverture conforme est marginale et dépend notamment de
 l’échangeabilité des observations. Elle ne garantit pas une couverture
 conditionnelle identique pour chaque profil.
 
-## Contenu du dépôt
+## Structure du dépôt
 
 ```text
 .
@@ -35,6 +35,9 @@ conditionnelle identique pour chaque profil.
 ├── README.md
 ├── LICENSE
 ├── .gitignore
+├── .github/
+│   └── workflows/
+│       └── render-rmarkdown.yml
 ├── rapport/
 │   └── rapport.pdf
 └── figures_rapport/
@@ -50,19 +53,22 @@ conditionnelle identique pour chaque profil.
 - `rapport/rapport.pdf` est le rapport final.
 - `figures_rapport/` contient les figures produites pour le diagnostic et la
   comparaison des méthodes.
+- `.github/workflows/render-rmarkdown.yml` installe les dépendances et vérifie
+  le rendu HTML à chaque push ou pull request vers `main`.
 - `LICENSE` concerne le code du projet; elle ne couvre pas automatiquement les
   données tierces.
 
 ## Données
 
-Le document décrit le fichier `cardiovascular_risk_dataset.csv` comme un jeu
-simulé de 5 500 observations provenant du jeu Kaggle *Heart Risk Progression
-Dataset*. Les variables comprennent notamment l’âge, l’IMC, la pression
-artérielle, le statut tabagique et un score de risque cardiovasculaire.
+Le document source attribue `cardiovascular_risk_dataset.csv` à un jeu Kaggle
+nommé *Heart Risk Progression Dataset* et le décrit comme simulé, avec 5 500
+observations. Il contient notamment l’âge, l’IMC, la pression artérielle, le
+statut tabagique et un score de risque cardiovasculaire.
 
-La page et la licence de la version Kaggle utilisée ne sont pas référencées dans
-ce dépôt. Vérifier les conditions de redistribution et la nature synthétique
-des données avant toute diffusion publique.
+La page Kaggle exacte et la licence de cette version ne sont pas encore
+identifiées dans le dépôt. La licence MIT concerne le code uniquement. Avant
+une redistribution publique du CSV, confirmer sa provenance, son caractère
+synthétique et ses conditions de réutilisation.
 
 ## Installation et exécution
 
@@ -109,9 +115,10 @@ légèrement supérieure. Ces valeurs sont celles du rapport et n’ont pas enco
 ## État et limites
 
 - Les blocs de code R ont été vérifiés syntaxiquement.
-- Le rendu complet n’a pas été validé dans cet environnement; installer les
-  packages requis puis exécuter le document pour régénérer et contrôler les
-  résultats.
+- Le rendu complet n’a pas pu être validé dans l’environnement de développement,
+  car les dépendances R n’ont pas pu être compilées. Le workflow GitHub Actions
+  effectuera le rendu HTML sur un runner Linux lors du prochain push ou pull
+  request; il n’a pas encore été exécuté.
 - Le bootstrap, les méthodes bayésiennes et les jeux de données supplémentaires
   sont des pistes possibles, pas des expériences incluses dans ce dépôt.
 

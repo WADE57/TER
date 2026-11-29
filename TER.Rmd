@@ -21,7 +21,7 @@ Cette étude vise à prédire le risque cardiovasculaire à l’aide d’un mod�
 
 Source des données
 
-Le jeu de données utilisé provient de la plateforme Kaggle : Heart Risk Progression Dataset. Il contient des informations médicales simulées de 5 500 patients suivis dans un contexte cardiovasculaire.
+Le document de travail attribue le jeu de données à Kaggle sous le nom « Heart Risk Progression Dataset » et le décrit comme simulé, avec 5 500 observations. La page source et la licence de la version utilisée restent à confirmer avant toute redistribution.
 
 Description du jeu de données
 
