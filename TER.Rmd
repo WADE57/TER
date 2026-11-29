@@ -1,0 +1,589 @@
+---
+title: "Projert_TER"
+author: "Bahissou TCHAGNAO & Abdou WADE"
+date: "2026-05-07"
+output:
+  html_document: default
+  word_document: default
+  pdf_document: default
+---
+
+```{r}
+library(factoextra)
+library(FactoMineR)
+library(dplyr)
+```
+
+Introduction et Présentation des Données
+
+Cette étude vise à prédire le risque cardiovasculaire à l’aide d’un modèle de régression linéaire combiné à la méthode du Split Conformal Prediction (SCP), afin de produire des intervalles de prédiction fiables.
+
+Source des données
+
+Le jeu de données utilisé provient de la plateforme Kaggle : Heart Risk Progression Dataset. Il contient des informations médicales simulées de 5 500 patients suivis dans un contexte cardiovasculaire.
+
+Description du jeu de données
+
+Le dataset comprend plusieurs variables décrivant l’état de santé et les habitudes de vie des patients, notamment l’âge, l’IMC, la pression artérielle, le taux de cholestérol et le statut tabagique. La variable cible, risque_cardiaque, correspond à un score de risque cardiovasculaire compris entre 0 et 100.
+
+Objectif de l’étude
+
+L’objectif est de prédire le risque cardiovasculaire des patients tout en quantifiant l’incertitude des prédictions grâce au Split Conformal Prediction (SCP), qui permet de construire des intervalles de prédiction ayant une couverture théorique de 90 %
+
+
+```{r}
+
+library(dplyr)
+
+
+data=  read.csv("cardiovascular_risk_dataset.csv")
+
+
+data <- data %>%
+  rename(
+    id_patient = Patient_ID,
+    imc = bmi,
+    tension_systolique = systolic_bp,
+    tension_diastolique = diastolic_bp,
+    cholesterol = cholesterol_mg_dl,
+    frequence_cardiaque = resting_heart_rate,
+    statut_tabac = smoking_status,
+    pas_jour = daily_steps,
+    niveau_stress = stress_level,
+    nb_heures_de_sport_par_semaine = physical_activity_hours_per_week,
+    nb_heures_sommeil = sleep_hours,
+    antecedents_familiaux = family_history_heart_disease,
+    qualite_alimentation = diet_quality_score,
+    alcool_semaine = alcohol_units_per_week,
+    risque_cardiaque= heart_disease_risk_score,
+    categorie_risque = risk_category
+  )
+
+
+```
+
+```{r}
+data[c("statut_tabac", "antecedents_familiaux", "categorie_risque")] = 
+  lapply(data[c("statut_tabac", "antecedents_familiaux", "categorie_risque")], as.factor)
+data[c("tension_systolique", "tension_diastolique", "cholesterol", "frequence_cardiaque")] =lapply(data[c("tension_systolique", "tension_diastolique", "cholesterol", "frequence_cardiaque")], as.numeric)
+```
+
+
+```{r}
+
+summary(data)
+```
+Étape 1
+
+```{r}
+#Division des données en trois ensembles : entraînement, calibration, test
+set.seed(123)                    
+n = nrow(data)                    
+# Création d'une permutation aléatoire des indices
+indices = sample(1:n)
+```
+
+Découpage : 70% pour l'entraînement, 20% pour la calibration, 10% pour le test et # extraction des trois sous-ensembles.
+ 
+```{r}
+train_idx = indices[1:round(0.7 * n)]
+cal_idx   = indices[(round(0.7 * n) + 1):round(0.9 * n)]
+test_idx  = indices[(round(0.9 * n) + 1):n]
+d_train = data[train_idx, ]
+d_cal   = data[cal_idx, ]
+d_test  = data[test_idx, ]
+```
+
+Etape 2: Entraînement du modèle de régression linéaire sur l'ensemble d'entraînement
+
+
+```{r}
+modele <- lm(risque_cardiaque ~ . - id_patient - categorie_risque - tension_diastolique, data = d_train)
+summary(modele)
+```
+```{r}
+pdf("diagnostic_modele.pdf", width = 10, height = 8)
+par(mfrow = c(2,2))
+plot(modele)
+dev.off()
+```
+
+
+L’analyse des graphiques de diagnostic met en évidence des violations des hypothèses de Gauss-Markov, en particulier celles d’homoscédasticité et de linéarité. Par conséquent, les intervalles de confiance fondés sur la loi de Student deviennent invalides. Cette situation légitime l’usage de méthodes non paramétriques telles que la prédiction conforme, qui garantit une couverture probabiliste sans recourir à ces hypothèses.
+
+
+
+Étape 3 :  Prediction sur l'ensemble de calibration 
+
+```{r}
+pred_cal = predict(modele, newdata = d_cal)
+
+```
+Étape 4: Calcul des scores de non conformités
+
+```{r}
+scores_cal = abs(d_cal$risque_cardiaque - pred_cal)
+
+scores_cal = c(scores_cal, Inf)
+```
+
+
+Étape 5 : calcul  du quantile empirique
+
+```{r}
+alpha =0.1
+n_cal = nrow(d_cal)
+
+k = ceiling((1 - alpha) * (n_cal + 1))
+q_seuil = sort(scores_cal)[k] 
+q_seuil
+
+```
+
+
+
+Etape 6:  construction des intervalles pourles données de test  
+```{r}
+pred_test = predict(modele, newdata = d_test)
+borne_inf = pred_test - q_seuil
+borne_sup = pred_test + q_seuil
+```
+
+Dataframe  contenant le résultat 
+
+```{r}
+resultats <- data.frame(
+  Reel = d_test$risque_cardiaque,
+  Pred = pred_test,
+  b_inf = borne_inf,
+  b_sup = borne_sup
+)
+
+```
+
+ Vérification de la couverture réelle 
+
+```{r}
+couverture <- mean(
+  d_test$risque_cardiaque >= borne_inf &
+  d_test$risque_cardiaque <= borne_sup
+)
+
+print(paste("Couverture :", round(couverture * 100, 2), "%"))
+
+```
+```{r}
+resultats[100:120,]
+
+```
+```{r}
+sum(
+  d_test$risque_cardiaque >= borne_inf &
+  d_test$risque_cardiaque <= borne_sup
+)
+nrow(d_test)
+```
+
+
+```{r}
+df_plot <- resultats
+df_plot$couvert <- ifelse(df_plot$Reel >= df_plot$Pred - q_seuil & 
+                           df_plot$Reel <= df_plot$Pred + q_seuil, 
+                           "Couvert", "Non couvert")
+```
+
+```{r}
+p_scp <- ggplot(df_plot, aes(x = Pred, y = Reel, color = couvert)) +
+  geom_ribbon(aes(ymin = Pred - q_seuil, ymax = Pred + q_seuil),
+              fill = "lightblue", alpha = 0.4, color = NA) +
+  geom_point(alpha = 0.7) +
+  geom_abline(intercept = 0, slope = 1, color = "orange", linetype = "dashed", linewidth = 1) +
+  scale_color_manual(values = c("Couvert" = "#2E8B57", "Non couvert" = "#D176B7")) +
+  theme_minimal() +
+  labs(title = paste("Validation SCP - Taux de couverture =",
+                     round(mean(df_plot$couvert == "Couvert") * 100, 1), "%"),
+       x = "Valeurs prédites", y = "Valeurs réelles")
+ggsave("graphique_SCP.pdf", p_scp, width = 10, height = 8)
+```
+
+```{r}
+# df_plot$couvert <- ifelse(df_plot$Reel >= df_plot$Pred - q_seuil &
+#                            df_plot$Reel <= df_plot$Pred + q_seuil,
+#                            "Couvert", "Non couvert")
+# 
+# ggplot(df_plot, aes(x = Pred, y = Reel, color = couvert)) +
+#   geom_ribbon(aes(ymin = Pred - q_seuil, ymax = Pred + q_seuil),
+#               fill = "lightblue", alpha = 0.4, color = NA) +
+#   geom_point(alpha = 0.7) +
+#   geom_abline(intercept = 0, slope = 1, color = "orange", linetype = "dashed", linewidth = 1) +
+#   scale_color_manual(values = c("Couvert" = "#2E8B57", "Non couvert" = "#D176B7")) +
+#   theme_minimal() +
+#   labs(title = paste("Validation SCP - Taux de couverture =",
+#                      round(mean(df_plot$couvert == "Couvert") * 100, 1), "%"),
+#        x = "Valeurs prédites", y = "Valeurs réelles")
+
+```
+
+
+
+
+```{r}
+# 
+# 
+# # Sélection d'un échantillon pour la lisibilité : 100 premiers points du test
+# Indice_p = df_plot[1:100, ] 
+# # L'axe des abscisses est constitué des index (position) des patients dans le dataset 
+# 
+# Indice_p$id_index =1:nrow(Indice_p)
+# 
+# #  Création du graphique d'intervalles individuels
+# 
+# ggplot(Indice_p, aes(x = id_index)) +
+#   # L'intervalle de confiance =le segment vertical
+#   
+#   geom_errorbar(aes(ymin = b_inf, ymax = b_sup, color = couvert), width = 0.5) +
+#   # La valeur prédite (le petit point au milieu du segment)
+#   geom_point(aes(y = Pred), color = "red", size = 1, shape = 3) +
+#   # La valeur réelle (le point rond)
+#   geom_point(aes(y = Reel, color = couvert), size = 2) +
+#   # Couleurs personnalisées
+#   scale_color_manual(values = c("Couvert" = "#2E8B57", "Non couvert" = "blue")) +
+#   theme_minimal() +
+#   labs(title = "Intervalles de confiance individuels (Echantillon de 100 patients)",
+#        subtitle = "La croix (+) est la prédiction, le point (●) est la vrai valeur",
+#        x = "Indice du patient (donnée de Test)",
+#        y = "Score de risque cardiaque",
+#        color = "Statut SCP")
+
+```
+```{r}
+# Créer le graphique et le stocker dans un objet
+p_individuel <- ggplot(Indice_p, aes(x = id_index)) +
+  geom_errorbar(aes(ymin = b_inf, ymax = b_sup, color = couvert), width = 0.5) +
+  geom_point(aes(y = Pred), color = "red", size = 1, shape = 3) +
+  geom_point(aes(y = Reel, color = couvert), size = 2) +
+  scale_color_manual(values = c("Couvert" = "#2E8B57", "Non couvert" = "blue")) +
+  theme_minimal() +
+  labs(title = "Intervalles de confiance individuels (Échantillon de 100 patients)",
+       subtitle = "La croix (+) est la prédiction, le point (●) est la valeur réelle",
+       x = "Indice du patient (donnée de Test)",
+       y = "Score de risque cardiaque",
+       color = "Statut SCP")
+
+# # Sauvegarder
+# ggsave("intervalles_individuels.png", p_individuel, width = 14, height = 8, dpi = 300)
+# ggsave("intervalles_individuels.pdf", p_individuel, width = 14, height = 8)
+
+# Pour ajuster la taille (plus large pour mieux voir les intervalles)
+ggsave("intervalles_individuels_large.png", p_individuel, width = 16, height = 8, dpi = 300)
+```
+
+---------------------------------PARTIE CQR----------------------
+
+
+```{r}
+library(quantreg)
+```
+
+Entraînement  des deux modèles de regression de quantile 
+
+```{r}
+
+formule = risque_cardiaque ~ . - id_patient - categorie_risque - tension_diastolique
+
+modele_q_low  = rq(formule, tau = 0.05, data = d_train)
+modele_q_high = rq(formule, tau = 0.95, data = d_train)
+```
+
+Prediction des quantiles sur l'ensemble de calibration 
+
+```{r}
+pred_low_cal  =predict(modele_q_low,  newdata = d_cal)
+pred_high_cal = predict(modele_q_high, newdata = d_cal)
+```
+
+Calcul des scores de non conformité
+```{r}
+
+scores <- pmax(pred_low_cal - d_cal$risque_cardiaque,
+               d_cal$risque_cardiaque - pred_high_cal)
+scores <- c(scores, Inf)
+```
+
+Quantile conforme (seuil)
+
+```{r}
+
+alpha <- 0.1
+n_cal <- nrow(d_cal)
+k <- ceiling((1 - alpha) * (n_cal + 1))
+q_hat <- sort(scores)[k]   # seuil unique
+```
+
+
+
+
+Prédiction sur l'ensemble de test 
+
+```{r}
+pred_low_test  = predict(modele_q_low,  newdata = d_test)
+pred_high_test = predict(modele_q_high, newdata = d_test)
+```
+
+Intervalles finaux
+
+```{r}
+borne_inf =pred_low_test - q_hat
+borne_sup =pred_high_test + q_hat
+```
+
+Verification de la couverture
+
+```{r}
+couverture =mean(d_test$risque_cardiaque >= borne_inf &
+                   d_test$risque_cardiaque <= borne_sup)
+cat("Couverture empirique CQR :", round(couverture * 100, 2), "%\n")
+```
+```{r}
+resultats_cqr = data.frame(
+  Reel = d_test$risque_cardiaque,
+  
+  b_inf = borne_inf,
+  b_sup = borne_sup
+  
+)
+
+```
+
+```{r}
+resultats_cqr[100:150,]  #  Un echantillon juste pour voir ce ressemble le résultat 
+```
+
+
+```{r}
+resultats_cqr$couvert = (resultats_cqr$Reel >= resultats_cqr$b_inf & resultats_cqr$Reel <= resultats_cqr$b_sup)
+
+Indice_cqr = resultats_cqr[1:100, ]
+Indice_cqr$id_index = 1:100
+Indice_cqr$statut = ifelse(Indice_cqr$couvert, "Couvert", "Non couvert")
+```
+
+
+```{r}
+# 
+# # Préparer les données (avec une colonne "Pred_centrale" et "couvert")
+# df_plot_cqr <- resultats_cqr
+# df_plot_cqr$Pred_centrale <- (df_plot_cqr$b_inf + df_plot_cqr$b_sup) / 2
+# df_plot_cqr$couvert <- ifelse(df_plot_cqr$Reel >= df_plot_cqr$b_inf & 
+#                               df_plot_cqr$Reel <= df_plot_cqr$b_sup,
+#                               "Couvert", "Non couvert")
+# library(ggplot2)
+# ggplot(df_plot_cqr, aes(x = Pred_centrale, y = Reel, color = couvert)) +
+#   geom_ribbon(aes(ymin = b_inf, ymax = b_sup, fill = "blue"), alpha = 0.4, fill = "lightblue") +
+#   geom_point(alpha = 0.7) +
+#   geom_abline(intercept = 0, slope = 1, color = "orange", linetype = "dashed", linewidth = 1) +
+#   scale_color_manual(values = c("Couvert" = "#2E8B57", "Non couvert" = "#D176B7")) +
+#   theme_minimal() +
+#   labs(title = paste("Validation CQR - Taux de couverture =", 
+#                      round(mean(df_plot_cqr$couvert == "Couvert") * 100, 1), "%"),
+#        x = "Valeur prédite (centre de l'intervalle)", y = "Valeur réelle")
+
+```
+```{r}
+# Version optimisée avec ggsave()
+p_cqr <- ggplot(df_plot_cqr, aes(x = Pred_centrale, y = Reel, color = couvert)) +
+  geom_ribbon(aes(ymin = b_inf, ymax = b_sup), fill = "lightblue", alpha = 0.4, color = NA) +
+  geom_point(alpha = 0.6, size = 1.5) +
+  geom_abline(intercept = 0, slope = 1, color = "darkorange", linetype = "dashed", linewidth = 1) +
+  scale_color_manual(values = c("Couvert" = "#2E8B57", "Non couvert" = "#D176B7")) +
+  theme_minimal(base_size = 12) +
+  labs(title = "Validation CQR - Intervalles de prédiction",
+       subtitle = paste("Taux de couverture =", round(mean(df_plot_cqr$couvert == "Couvert") * 100, 1), "%"),
+       
+       x = "Valeur prédite (centre de l'intervalle)", 
+       y = "Valeur réelle",
+       color = "Statut") +
+  theme(legend.position = "bottom",
+        plot.title = element_text(hjust = 0.5, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5))
+
+# Créer le dossier
+dir.create("figures_rapport", showWarnings = FALSE)
+
+# Sauvegarder
+ggsave("figures_rapport/7_CQR_validation.png", p_cqr, width = 10, height = 8, dpi = 300)
+ggsave("figures_rapport/7_CQR_validation.pdf", p_cqr, width = 10, height = 8)
+
+# Afficher
+print(p_cqr)
+
+# Calculer et afficher le taux
+taux_cqr <- round(mean(df_plot_cqr$couvert == "Couvert") * 100, 1)
+cat("Taux de couverture CQR:", taux_cqr, "%\n")
+```
+
+
+```{r}
+library(ggplot2)
+
+ggplot(Indice_cqr, aes(x = id_index)) +
+  geom_errorbar(aes(ymin = b_inf, ymax = b_sup, color = statut), width = 0.5) +
+  geom_point(aes(y = Reel, color = statut), size = 2) +
+  geom_point(aes(y = (b_inf + b_sup)/2), shape = 3, color = "black", size = 1.5) +
+  scale_color_manual(values = c("Couvert" = "#2E8B57", "Non couvert" = "blue")) +
+  theme_minimal() +
+  labs(title = "Intervalles CQR individuels (échantillon de 100 patients)",
+       subtitle = paste("Couverture réelle =", 
+                        round(mean(Indice_cqr$couvert) * 100, 1), "%"),
+       x = "Indice du patient (test)",
+       y = "Score de risque cardiaque",
+       color = "Statut CQR")
+```
+```{r}
+# Version optimisée
+p_cqr_individuel <- ggplot(Indice_cqr, aes(x = id_index)) +
+  geom_errorbar(aes(ymin = b_inf, ymax = b_sup, color = statut), 
+                width = 0.5, linewidth = 0.8) +
+  geom_point(aes(y = Reel, color = statut), size = 2.5, alpha = 0.8) +
+  geom_point(aes(y = (b_inf + b_sup)/2), shape = 3, color = "darkred", size = 2, stroke = 1) +
+  scale_color_manual(values = c("Couvert" = "#2E8B57", "Non couvert" = "#1E90FF")) +
+  theme_minimal(base_size = 12) +
+  labs(title = "Intervalles CQR individuels",
+       subtitle = paste("Échantillon de 100 patients - Taux de couverture =", 
+                        round(mean(Indice_cqr$statut == "Couvert") * 100, 1), "%"),
+       
+       x = "Indice du patient (test)",
+       y = "Score de risque cardiaque",
+       color = "Statut CQR") +
+  theme(legend.position = "bottom",
+        plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+        plot.subtitle = element_text(hjust = 0.5, size = 11),
+        axis.text.x = element_text(angle = 45, hjust = 1, size = 8))
+
+# Créer le dossier
+dir.create("figures_rapport", showWarnings = FALSE)
+
+# Sauvegarder
+ggsave("figures_rapport/8_CQR_intervalles_individuels.png", p_cqr_individuel, 
+       width = 14, height = 8, dpi = 300)
+ggsave("figures_rapport/8_CQR_intervalles_individuels.pdf", p_cqr_individuel, 
+       width = 14, height = 8)
+
+# Afficher
+print(p_cqr_individuel)
+
+# Taux de couverture
+taux_cqr_indiv <- round(mean(Indice_cqr$statut == "Couvert") * 100, 1)
+cat("Taux de couverture CQR individuel:", taux_cqr_indiv, "%\n")
+```
+
+
+
+```{r}
+# # Prendre les 20 premiers patients
+# n_show <- 20
+# comp <- data.frame(
+#   patient = rep(1:n_show, 2),
+#   Methode = rep(c("SCP", "CQR"), each = n_show),
+#   inf = c(resultats$b_inf[1:n_show], resultats_cqr$b_inf[1:n_show]),
+#   sup = c(resultats$b_sup[1:n_show], resultats_cqr$b_sup[1:n_show]),
+#   reel = rep(resultats$Reel[1:n_show], 2)
+# )
+# 
+# ggplot(comp, aes(x = patient, y = reel, color = Methode)) +
+#   geom_errorbar(aes(ymin = inf, ymax = sup), width = 0.4, position = position_dodge(0.5)) +
+#   geom_point(position = position_dodge(0.5)) +
+#   labs(title = "Comparaison SCP vs CQR (20 premiers patients)",
+#        x = "Numéro du patient", y = "Risque cardiaque") +
+#   theme_minimal()
+```
+```{r}
+# Définir le nombre de patients à afficher (modifiable facilement)
+n_show <- 20  # Tu peux changer ici : 10, 30, 50, etc.
+
+# Préparer les données de comparaison
+comp <- data.frame(
+  patient = rep(1:n_show, 2),
+  Methode = rep(c("SCP", "CQR"), each = n_show),
+  inf = c(resultats$b_inf[1:n_show], resultats_cqr$b_inf[1:n_show]),
+  sup = c(resultats$b_sup[1:n_show], resultats_cqr$b_sup[1:n_show]),
+  reel = rep(resultats$Reel[1:n_show], 2)
+)
+
+# Graphique de comparaison
+p_comparaison <- ggplot(comp, aes(x = patient, y = reel, color = Methode)) +
+  geom_errorbar(aes(ymin = inf, ymax = sup), 
+                width = 0.4, linewidth = 0.8, 
+                position = position_dodge(0.6)) +
+  geom_point(size = 2.5, alpha = 0.8, position = position_dodge(0.6)) +
+  scale_color_manual(values = c("SCP" = "#2E8B57", "CQR" = "#D176B7")) +
+  labs(title = paste("Comparaison des intervalles de prédiction (n =", n_show, "patients)"),
+       x = "Numéro du patient",
+       y = "Risque cardiaque (score)",
+       color = "Méthode") +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom",
+        plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+        plot.subtitle = element_text(hjust = 0.5, size = 10),
+        axis.text.x = element_text(size = 9))
+
+# Créer le dossier
+dir.create("figures_rapport", showWarnings = FALSE)
+
+# Sauvegarder (avec n_show dans le nom du fichier)
+ggsave(paste0("figures_rapport/9_comparaison_SCP_CQR_n", n_show, ".png"), 
+       p_comparaison, width = 12, height = 7, dpi = 300)
+ggsave(paste0("figures_rapport/9_comparaison_SCP_CQR_n", n_show, ".pdf"), 
+       p_comparaison, width = 12, height = 7)
+
+# Afficher
+print(p_comparaison)
+
+# Statistiques comparatives
+largeur_SCP <- mean(resultats$b_sup[1:n_show] - resultats$b_inf[1:n_show])
+largeur_CQR <- mean(resultats_cqr$b_sup[1:n_show] - resultats_cqr$b_inf[1:n_show])
+
+cat("\n=== Comparaison SCP vs CQR (n =", n_show, "patients) ===\n")
+cat("Largeur moyenne des intervalles:\n")
+cat("- SCP:", round(largeur_SCP, 3), "\n")
+cat("- CQR:", round(largeur_CQR, 3), "\n")
+cat("- Réduction CQR vs SCP:", round((1 - largeur_CQR/largeur_SCP) * 100, 1), "%\n")
+```
+
+Nous voyons que les intervalles pour la méthode CQR n'ont pas la meme largeur pour les patients, confirmant ainsi l'adaptabilité.
+
+
+```{r}
+largeur_scp <- mean(resultats$b_sup - resultats$b_inf)
+largeur_cqr <- mean(resultats_cqr$b_sup - resultats_cqr$b_inf)
+cat("Largeur moyenne SCP :", round(largeur_scp, 2), "\n")
+cat("Largeur moyenne CQR :", round(largeur_cqr, 2), "\n") 
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
