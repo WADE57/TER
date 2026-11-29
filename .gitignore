@@ -12,12 +12,6 @@ Thumbs.db
 *_cache/
 *_files/
 
-# Sorties produites par TER.Rmd
-/diagnostic_modele.pdf
-/graphique_SCP.pdf
-/intervalles_individuels_large.png
-/figures_rapport/
-
 # Fichiers auxiliaires LaTeX
 *.aux
 *.fdb_latexmk

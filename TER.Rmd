@@ -12,6 +12,7 @@ output:
 library(dplyr)
 library(ggplot2)
 library(quantreg)
+dir.create("figures_rapport", showWarnings = FALSE)
 ```
 
 Introduction et Présentation des Données
@@ -98,7 +99,7 @@ modele <- lm(risque_cardiaque ~ . - id_patient - categorie_risque - tension_dias
 summary(modele)
 ```
 ```{r}
-pdf("diagnostic_modele.pdf", width = 10, height = 8)
+pdf("figures_rapport/diagnostic_modele.pdf", width = 10, height = 8)
 par(mfrow = c(2,2))
 plot(modele)
 dev.off()
@@ -199,7 +200,7 @@ p_scp <- ggplot(df_plot, aes(x = Pred, y = Reel, color = couvert)) +
   labs(title = paste("Validation SCP - Taux de couverture =",
                      round(mean(df_plot$couvert == "Couvert") * 100, 1), "%"),
        x = "Valeurs prédites", y = "Valeurs réelles")
-ggsave("graphique_SCP.pdf", p_scp, width = 10, height = 8)
+ggsave("figures_rapport/graphique_SCP.pdf", p_scp, width = 10, height = 8)
 ```
 
 ```{r}
@@ -276,7 +277,7 @@ p_individuel <- ggplot(Indice_p, aes(x = id_index)) +
 # ggsave("intervalles_individuels.pdf", p_individuel, width = 14, height = 8)
 
 # Pour ajuster la taille (plus large pour mieux voir les intervalles)
-ggsave("intervalles_individuels_large.png", p_individuel, width = 16, height = 8, dpi = 300)
+ggsave("figures_rapport/intervalles_individuels_large.png", p_individuel, width = 16, height = 8, dpi = 300)
 ```
 
 ---------------------------------PARTIE CQR----------------------
@@ -410,9 +411,6 @@ p_cqr <- ggplot(df_plot_cqr, aes(x = Pred_centrale, y = Reel, color = couvert)) 
         plot.title = element_text(hjust = 0.5, face = "bold"),
         plot.subtitle = element_text(hjust = 0.5))
 
-# Créer le dossier
-dir.create("figures_rapport", showWarnings = FALSE)
-
 # Sauvegarder
 ggsave("figures_rapport/7_CQR_validation.png", p_cqr, width = 10, height = 8, dpi = 300)
 ggsave("figures_rapport/7_CQR_validation.pdf", p_cqr, width = 10, height = 8)
@@ -462,9 +460,6 @@ p_cqr_individuel <- ggplot(Indice_cqr, aes(x = id_index)) +
         plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
         plot.subtitle = element_text(hjust = 0.5, size = 11),
         axis.text.x = element_text(angle = 45, hjust = 1, size = 8))
-
-# Créer le dossier
-dir.create("figures_rapport", showWarnings = FALSE)
 
 # Sauvegarder
 ggsave("figures_rapport/8_CQR_intervalles_individuels.png", p_cqr_individuel, 
@@ -530,9 +525,6 @@ p_comparaison <- ggplot(comp, aes(x = patient, y = reel, color = Methode)) +
         plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
         plot.subtitle = element_text(hjust = 0.5, size = 10),
         axis.text.x = element_text(size = 9))
-
-# Créer le dossier
-dir.create("figures_rapport", showWarnings = FALSE)
 
 # Sauvegarder (avec n_show dans le nom du fichier)
 ggsave(paste0("figures_rapport/9_comparaison_SCP_CQR_n", n_show, ".png"), 
