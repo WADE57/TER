@@ -26,6 +26,41 @@ La garantie de couverture conforme est marginale et dépend notamment de
 l’échangeabilité des observations. Elle ne garantit pas une couverture
 conditionnelle identique pour chaque profil.
 
+## Contenu du rapport
+
+Le rapport final, daté du 18 mai 2026, développe les éléments suivants :
+
+1. Rappels sur les quantiles et les quantiles empiriques.
+2. Échangeabilité des observations, loi uniforme du rang et lemme du quantile.
+3. Split Conformal Prediction en régression, sa garantie marginale et son
+   extension à la classification.
+4. Conformalized Quantile Regression : régressions quantiles, score de
+   non-conformité, calibration et construction des intervalles.
+5. Comparaison expérimentale de SCP et CQR, puis discussion des résultats et
+   perspectives.
+
+Le rapport motive ces méthodes par les limites des intervalles classiques du
+modèle linéaire lorsque certaines hypothèses (par exemple l’homoscédasticité)
+sont mal adaptées aux données.
+
+## Méthodologie expérimentale
+
+Le document utilise un découpage aléatoire fixe : 70 % pour l’entraînement,
+20 % pour la calibration et 10 % pour le test, avec `alpha = 0.1`.
+
+- **SCP :** un modèle linéaire est ajusté sur l’ensemble d’entraînement. Les
+  scores de calibration sont les résidus absolus. Le seuil utilise le rang
+  corrigé `k = ceiling((1 - alpha) * (n_cal + 1))`, puis l’intervalle est
+  centré sur la prédiction avec une marge constante.
+- **CQR :** deux régressions quantiles (`tau = 0.05` et `tau = 0.95`) estiment
+  les bornes initiales. Le score de calibration est
+  `max(q_bas(x) - y, y - q_haut(x))`; le seuil conforme corrige ensuite les
+  deux bornes, qui peuvent varier selon l’observation.
+
+Les garanties théoriques discutées dans le rapport sont des garanties de
+couverture marginale sous l’hypothèse d’échangeabilité, et non des garanties
+conditionnelles pour chaque profil.
+
 ## Structure du dépôt
 
 ```text
@@ -50,7 +85,7 @@ conditionnelle identique pour chaque profil.
 ```
 
 - `TER.Rmd` contient le code, les explications et les graphiques générés.
-- `rapport/rapport.pdf` est le rapport final.
+- [`rapport/rapport.pdf`](rapport/rapport.pdf) est le rapport final de 24 pages.
 - `figures_rapport/` contient les figures produites pour le diagnostic et la
   comparaison des méthodes.
 - `.github/workflows/render-rmarkdown.yml` installe les dépendances et vérifie
@@ -109,8 +144,14 @@ empiriques suivants :
 
 Le SCP utilise une largeur d’intervalle globale. Le CQR vise des intervalles
 adaptatifs selon les observations; sa largeur moyenne rapportée est ici
-légèrement supérieure. Ces valeurs sont celles du rapport et n’ont pas encore
-été reproduites par un rendu complet depuis une session R propre.
+légèrement supérieure. Le rapport montre aussi une couverture de 87 % sur un
+échantillon de 100 intervalles CQR, alors que la couverture de l’ensemble du
+test est de 91,27 %. Ces mesures sur un sous-échantillon illustrent la
+variabilité empirique et ne remplacent pas la couverture calculée sur le test
+complet.
+
+Ces valeurs sont celles du rapport et n’ont pas encore été reproduites par un
+rendu complet depuis une session R propre.
 
 ## État et limites
 
@@ -121,6 +162,9 @@ légèrement supérieure. Ces valeurs sont celles du rapport et n’ont pas enco
   request; il n’a pas encore été exécuté.
 - Le bootstrap, les méthodes bayésiennes et les jeux de données supplémentaires
   sont des pistes possibles, pas des expériences incluses dans ce dépôt.
+- Le rapport propose également d’étudier des modèles plus complexes et des
+  données non échangeables (par exemple des séries temporelles), ainsi que des
+  variantes telles que Jackknife+ et CV+.
 
 ## Références
 
