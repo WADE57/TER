@@ -1,14 +1,30 @@
-# Projet TER — Prédiction conforme
+# TER — Prédiction conforme
 
-Document principal : `TER.Rmd`.
+**Master 1 Mathématiques et Applications — Parcours Data Science**
 
-Le document utilise `cardiovascular_risk_dataset.csv`, fourni à côté du
-document. Il présente des expériences de Split Conformal Prediction (SCP) et
-de Conformalized Quantile Regression (CQR).
+**Tuteur enseignant :** Fabien Panloup — [fabien.panloup@univ-angers.fr](mailto:fabien.panloup@univ-angers.fr)
+
+## Sujet
+
+Les prédictions ponctuelles des modèles d’apprentissage automatique ne
+quantifient pas l’incertitude associée. Ce travail explore la prédiction
+conforme, qui utilise un échantillon de calibration distinct des échantillons
+d’entraînement et de test pour construire des prédictions avec une garantie de
+couverture, sous l’hypothèse d’échangeabilité des données.
+
+Le projet étudie les méthodes de prédiction conforme et leurs applications,
+notamment sur des jeux de données synthétiques puis réels. Des comparaisons
+avec le bootstrap et des méthodes bayésiennes peuvent également être envisagées.
+
+## Contenu du dépôt
+
+- `TER.Rmd` : document principal, avec des expériences de Split Conformal
+  Prediction (SCP) et de Conformalized Quantile Regression (CQR).
+- `cardiovascular_risk_dataset.csv` : jeu de données utilisé par le document.
 
 ## Exécution
 
-Ouvrir `TER.Rmd` dans RStudio et installer les packages utilisés si besoin :
+Ouvrir `TER.Rmd` dans RStudio. Installer les packages utilisés si besoin :
 
 ```r
 install.packages(c("factoextra", "FactoMineR", "dplyr", "ggplot2", "quantreg"))
@@ -16,11 +32,25 @@ install.packages(c("factoextra", "FactoMineR", "dplyr", "ggplot2", "quantreg"))
 
 Le document contient encore des blocs exploratoires à finaliser : certains
 objets utilisés dans les sections de graphiques ne sont pas définis dans le
-document. Le rendu complet n'a donc pas encore été vérifié depuis une session R
+document. Le rendu complet n’a donc pas encore été vérifié depuis une session R
 propre.
 
 ## Données
 
-Le document source décrit le jeu de données comme simulé et provenant de
-Kaggle. Vérifier la licence de la version utilisée et ses conditions de
-redistribution avant de rendre ce dépôt public.
+Le document décrit le jeu de données comme simulé et provenant de Kaggle.
+Vérifier la licence de la version utilisée et ses conditions de redistribution
+avant toute diffusion. La licence du code de ce dépôt ne couvre pas
+automatiquement les données tierces.
+
+## Références
+
+1. Vovk, V., Gammerman, A. et Shafer, G. (2005). *Algorithmic Learning in a
+   Random World*. Springer.
+2. Angelopoulos, A. N. et Bates, S. (2021). *A Gentle Introduction to
+   Conformal Prediction and Distribution-Free Uncertainty Quantification*.
+   [arXiv:2107.07511](https://arxiv.org/abs/2107.07511).
+3. Dieuleveut, A. *Conformal prediction — A tutorial*.
+   [PDF](http://www.cmap.polytechnique.fr/~aymeric.dieuleveut/main.pdf).
+4. Papadopoulos, H., Proedrou, K., Vovk, V. et Gammerman, A. (2011).
+   “Inductive Conformal Predictors.” *Journal of Artificial Intelligence
+   Research*, 41, 1–42.
