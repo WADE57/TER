@@ -22,6 +22,7 @@ avec le bootstrap et des méthodes bayésiennes peuvent également être envisag
   Prediction (SCP) et de Conformalized Quantile Regression (CQR).
 - `cardiovascular_risk_dataset.csv` : jeu de données utilisé par le document.
 - `rapport/rapport.pdf` : rapport final de 24 pages.
+- `figures_rapport/` : figures de diagnostic et résultats SCP/CQR.
 
 ## Résumé des résultats du rapport
 
@@ -46,8 +47,8 @@ install.packages(c("rmarkdown", "dplyr", "ggplot2", "quantreg"))
 rmarkdown::render("TER.Rmd")
 ```
 
-Le rendu produit les graphiques dans `figures_rapport/` ainsi que des fichiers
-de diagnostic dans le dossier du document. Ces sorties sont ignorées par Git.
+Le rendu produit les figures dans `figures_rapport/`. Les graphiques présents
+dans ce dossier sont suivis par Git afin de garder les résultats avec le code.
 
 ## Données
 
