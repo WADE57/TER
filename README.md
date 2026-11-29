@@ -2,9 +2,9 @@
 
 **Master 1 Mathématiques et Applications — Parcours Data Science**
 
-**Tuteur enseignant :** Fabien Panloup — [fabien.panloup@univ-angers.fr](mailto:fabien.panloup@univ-angers.fr)
+**Tuteur enseignant :** Fabien Panloup
 
-**Auteurs :** Bahissou Tchagnao et Abdou Wade
+**Auteurs :** Bahissou Tchagnao et Abdou WADE
 
 ## Présentation
 
