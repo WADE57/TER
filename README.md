@@ -100,10 +100,18 @@ nommé *Heart Risk Progression Dataset* et le décrit comme simulé, avec 5 500
 observations. Il contient notamment l’âge, l’IMC, la pression artérielle, le
 statut tabagique et un score de risque cardiovasculaire.
 
-La page Kaggle exacte et la licence de cette version ne sont pas encore
-identifiées dans le dépôt. La licence MIT concerne le code uniquement. Avant
-une redistribution publique du CSV, confirmer sa provenance, son caractère
-synthétique et ses conditions de réutilisation.
+La recherche publique dans l’API Kaggle n’a pas permis d’identifier une
+correspondance exacte pour le titre *Heart Risk Progression Dataset*. La page
+source et la licence de cette version ne sont donc pas vérifiées. L’empreinte
+SHA-256 du fichier livré est :
+
+```text
+369b4cf25bbb97b43394c9e51d8aabdc5e359  cardiovascular_risk_dataset.csv
+```
+
+La licence MIT concerne uniquement le code du projet. Avant toute
+redistribution publique du CSV, il faut confirmer sa provenance, son caractère
+syntétique et ses conditions de réutilisation.
 
 ## Installation et exécution
 
@@ -150,16 +158,24 @@ test est de 91,27 %. Ces mesures sur un sous-échantillon illustrent la
 variabilité empirique et ne remplacent pas la couverture calculée sur le test
 complet.
 
-Ces valeurs sont celles du rapport et n’ont pas encore été reproduites par un
-rendu complet depuis une session R propre.
+Ces valeurs ont été reproduites avec succès lors du rendu complet du document
+dans un environnement R isolé. Le rendu HTML contient les sorties suivantes :
+
+- SCP : couverture `90,73 %`, largeur moyenne `12,89` ;
+- CQR : couverture `91,27 %`, largeur moyenne `13,56` ;
+- sous-échantillon CQR de 100 patients : couverture `87 %`.
+
+Le CQR est plus large de `11,5 %` sur les 20 premiers patients du test, ce qui
+confirme son adaptativité sans remettre en cause la largeur moyenne globale.
 
 ## État et limites
 
-- Les blocs de code R ont été vérifiés syntaxiquement.
-- Le rendu complet n’a pas pu être validé dans l’environnement de développement,
-  car les dépendances R n’ont pas pu être compilées. Le workflow GitHub Actions
-  effectuera le rendu HTML sur un runner Linux lors du prochain push ou pull
-  request; il n’a pas encore été exécuté.
+- Le document a été rendu complètement en HTML dans un environnement R isolé.
+- Les sorties SCP/CQR ont été reproduites et correspondent aux valeurs du
+  rapport.
+- Le workflow GitHub Actions vérifie automatiquement le rendu HTML à chaque
+  push ou pull request vers `main`.
+- La provenance Kaggle exacte et la licence du CSV restent non vérifiées.
 - Le bootstrap, les méthodes bayésiennes et les jeux de données supplémentaires
   sont des pistes possibles, pas des expériences incluses dans ce dépôt.
 - Le rapport propose également d’étudier des modèles plus complexes et des
